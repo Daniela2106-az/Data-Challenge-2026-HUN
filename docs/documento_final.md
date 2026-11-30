@@ -746,7 +746,7 @@ va como una tarjeta antes de «Qué significa» y la documentación reúne lo qu
 - **Cómo recorrerlo:** el menú agrupa las páginas por sección y el inicio tiene el botón «Empezar el recorrido». Cada página lleva al
   pie los botones de anterior y siguiente, que también responden a las flechas del teclado; el botón de modo presentación de la barra
   superior oculta el menú y agranda la página para exponer.
-- **Publicación:** https://data-challenge-hun.onrender.com/ (Render, plan gratuito, desde la rama `render` de este repositorio; los datos agregados se bajan en el servidor desde un repositorio privado aparte y nunca están en este repositorio). Si la página estuvo un rato sin visitas, la primera carga puede tardar un minuto. Detalles y ajustes de rendimiento: `docs/render.md`.
+- **Publicación:** https://data-challenge-2026-hun-1a67.onrender.com/ (Render, plan gratuito, desde la rama `render` de este repositorio; los datos agregados se bajan en el servidor desde un repositorio privado aparte y nunca están en este repositorio). Si la página estuvo un rato sin visitas, la primera carga puede tardar un minuto. Detalles y ajustes de rendimiento: `docs/render.md`.
 
 ---
 
