@@ -304,8 +304,9 @@
     setTimeout(precargarVideo, 50);
     document.documentElement.classList.add('en-presentacion');
     var i = 0; try { i = parseInt(sessionStorage.getItem('pres-diapo') || '0', 10) || 0; } catch (e) {}
-    if (i === 5 || i === 6) { i = 4; }        // si se recarga en la diapositiva del simulador, se vuelve a la anterior para que arranque al entrar
-    var m = /[?&]diapo=(\d+)/.exec(location.search); if (m) { i = parseInt(m[1], 10); }     // para ensayar: /presentacion?diapo=5
+    var iSim = diapos().map(function (d) { return d.getAttribute('data-auto'); }).indexOf('simulador');
+    if (iSim > 0 && i === iSim) { i = iSim - 1; }        // si se recarga en la diapositiva del simulador, se vuelve a la anterior para que arranque al entrar
+    var m = /[?&]diapo=(\d+)/.exec(location.search); if (m) { i = parseInt(m[1], 10); }     // para ensayar: /presentacion?diapo=6 (el simulador)
     mostrar(i);
     ajustar();
     if (window.ResizeObserver) {

@@ -1,7 +1,7 @@
 """
 dashboard/pages/presentacion.py  -  «Presentación» de la final del Data Challenge (26-nov-2026, version 2 con los comentarios de Daniela)
 
-Doce diapositivas para presentar en 10 minutos ante el hospital, con el mismo estilo del dashboard. Nadie toca el computador: solo se pasa de
+Once diapositivas (version para empresas, 30-nov-2026: se agrega «El proceso» y salen «Qué muestra la simulación» y «Prepararse antes»), con el mismo estilo del dashboard. Nadie toca el computador: solo se pasa de
 diapositiva (flechas, AvPág/RePág, espacio o el clicker). Lo demas ocurre solo (dashboard/assets/presentacion.js):
   - todo entra con una animacion escalonada; «Qué construimos» arma la cadena de modulos sola, una pieza tras otra;
   - el Simulador integral es un VIDEO de una corrida real grabada en local (src/grabar_video_presentacion.py): se ve quieto con el resultado
@@ -9,8 +9,10 @@ diapositiva (flechas, AvPág/RePág, espacio o el clicker). Lo demas ocurre solo
   - las dos preguntas del asistente se «escriben» solas con respuestas reales del asistente guardadas antes (presentacion_asistente.json).
 
 Orden (lo pidieron los organizadores: valor agregado, solidez de la metodologia, resultados y aplicabilidad en el hospital):
-  0 portada · 1 el problema · 2 el cuello de botella · 3 quien espera mas · 4 que construimos y valor agregado · 5 simulador en vivo ·
-  6 resultados del simulador · 7 que gana el hospital · 8 ¿y si…? · 9 por que confiar · 10 como lo usa el hospital · 11 cierre
+  0 portada · el proceso · 1 el problema · 2 el cuello de botella · 3 quien espera mas · 4 que construimos y valor agregado · 5 simulador en vivo ·
+  7 que gana el hospital · 9 por que confiar · 10 como lo usa el hospital · 11 cierre
+  (los numeros son los data-n de siempre, que usa presentacion.css; el orden lo da la lista de layout()). El rotulo de cada diapositiva es el paso del
+  proceso del que sale: Datos, Línea de tiempo, Cuello de botella, Perfiles, Solución.
 
 Los cinco modulos se nombran siempre como en el dashboard: Pronosticador, Paciente en espera, Paciente en cama, Planeación de camas y Simulador integral.
 
@@ -19,12 +21,11 @@ layout, con sus callbacks) y sus modulos de resultados. Los modulos de pages/ se
 pages/ una sola vez y una importacion propia registraria sus callbacks dos veces.
 
 CASO EN VIVO: temporada alta (llega 10 % mas pacientes) durante 90 dias desde el 9-abr-2026. En ese caso la alerta «Faltarán camas» propone sola la
-operacion optima (R7 15 % + R4 30 %). CIFRAS FIJAS (diapositivas 7, 8 y 11): src/impacto_presentacion.py (mismo caso y plazo, 400 repeticiones,
+operacion optima (R7 15 % + R4 30 %). CIFRAS FIJAS (diapositivas 5 y 7): src/impacto_presentacion.py (mismo caso y plazo, 400 repeticiones,
 semilla fija), corrido el 26-nov-2026; todas las diapositivas citan las mismas. La validacion de la diapositiva 9 se calcula en vivo con el mismo motor (backtest ene a 9-abr-2026, entrenado hasta
 dic-2025), con la serie real completa.
 """
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -32,7 +33,7 @@ import dash
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
-from dash import Input, Output, State, callback, dcc, html
+from dash import Input, Output, callback, dcc, html
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent / "src"))
@@ -43,10 +44,9 @@ dash.register_page(__name__, path="/presentacion", name="Presentación", title="
 
 CAMAS = 106
 # Video de la corrida del simulador (diapositiva 5): se graba en local con ?grabar=1 (docs/presentacion.md) para que en la final no dependa de la red.
-# Sin el video, o con ?grabar=1, la diapositiva usa el simulador en vivo. PRES_GRABAR=1 guarda la corrida en DATOS_SIM para la diapositiva 6.
+# Sin el video, o con ?grabar=1, la diapositiva usa el simulador en vivo.
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 VIDEO, POSTER = "presentacion_simulador.mp4", "presentacion_simulador.jpg"
-DATOS_SIM = Path(__file__).resolve().parent.parent / "presentacion_simulacion.json"
 DIAS_SIM = 90                       # «90 días» en el selector del simulador (PLAZOS de pages/simulador.py): la reproduccion dura menos de un minuto
 LLEGADAS_CASO = 10                  # caso en vivo: temporada alta, llega 10 % mas pacientes
 
@@ -83,7 +83,12 @@ ANIO_MENOS_FALTAN = 100 * (1 - YT["faltan"] / YH["faltan"])                     
 def _redondo(x, a):
     return f"{int(round(x / a) * a):,}".replace(",", ".")
 
-ETAPAS = ["Problema", "Solución", "Resultados", "Confianza", "Aplicación"]
+ETAPAS = ["Datos", "Línea de tiempo", "Cuello de botella", "Perfiles", "Solución"]      # los cinco pasos del proceso (diapositiva «El proceso»)
+
+
+def rotulo(etapa):
+    """«Paso 2 · Línea de tiempo» si la etapa es un paso del proceso; si no, el texto tal cual."""
+    return f"Paso {ETAPAS.index(etapa) + 1} · {etapa}" if etapa in ETAPAS else etapa
 MODULOS = [("ico-forecast", "Pronosticador"), ("ico-wait", "Paciente en espera"), ("ico-stay", "Paciente en cama"),
            ("ico-bed", "Planeación de camas"), ("ico-models", "Simulador integral")]
 
@@ -108,7 +113,7 @@ def diapo(n, etapa, titulo, bajada, *contenido, clase="", auto=None):
     attrs = {"data-n": str(n), "data-etapa": etapa or ""}
     if auto:
         attrs["data-auto"] = auto
-    cab = [html.Div(etapa, className="pres-eyebrow")] if etapa else []
+    cab = [html.Div(rotulo(etapa), className="pres-eyebrow")] if etapa else []
     cab += [html.H2(titulo, className="pres-titulo")]
     if bajada:
         cab.append(dcc.Markdown(bajada, className="pres-bajada"))
@@ -199,8 +204,42 @@ def d0():
             html.Div("Un hospital que trabaja al límite de sus camas", className="pres-portada__camas-t")])])
 
 
+def d_proceso():
+    """El proceso que llevo al resultado, en cinco pasos que se repiten en cualquier institucion de salud. Cada diapositiva siguiente lleva
+    en su rotulo el paso del que sale (ETAPAS)."""
+    pasos = [("ico-data", "Datos", "Entender cómo registra el hospital a cada paciente"),
+             ("ico-period", "Línea de tiempo", "Reconstruir el recorrido de cada paciente y medir cuánto dura cada tramo"),
+             ("ico-wait", "Cuello de botella", "Encontrar el tramo que más horas pierde frente a cuando el hospital funciona bien"),
+             ("ico-profiles", "Perfiles", "Explicar por qué pasa y a quién afecta"),
+             ("ico-models", "Solución", "Módulos, simulador, alertas y recomendaciones, probados con el futuro")]
+    flujo = []
+    for i, (icono, t, d) in enumerate(pasos):
+        if i:
+            flujo.append(html.Div(html.Span(className="pres-flecha__l"), className="pres-flecha pres-frag"))
+        flujo.append(html.Div(className="pres-paso pres-frag" + (" pres-paso--final" if i == len(pasos) - 1 else ""), children=[
+            html.Div(f"Paso {i + 1}", className="pres-paso__rot"), ico(icono, "pres-ico--grande"), html.B(t), html.Span(d)]))
+    claves = [("ico-clock", "~2 semanas de exploración", "antes de plantear la solución"),
+              ("ico-group", "Hecho por el equipo", "dentro de cada institución, con sus propios datos"),
+              ("ico-alert", "Datos sensibles", "de la base solo salen resultados agregados")]
+    usos = [("ico-bed", "Urgencias", "cama"), ("ico-clock", "Cita", "consulta"), ("ico-dx", "Muestra", "resultado de laboratorio"),
+            ("ico-recs", "Solicitud", "autorización"), ("ico-stay", "Cirugía", "quirófano")]
+    return diapo("proceso", "El proceso", "Cinco pasos para encontrar dónde se pierde el tiempo, y recuperarlo",
+                 "Un método que se repite en cualquier institución de salud.",
+                 html.Div(className="pres-flujo", children=flujo),
+                 html.Div(className="pres-valor pres-frag", children=[
+                     html.Div(className="pres-valor__fila", children=[
+                         html.Div(className="pres-valor__c", children=[ico(a, "pres-ico--grande"), html.B(b), html.Span(c)]) for a, b, c in claves])]),
+                 html.Div(className="pres-usos pres-frag", children=[
+                     html.Div(className="pres-usos__t", children=[html.B("¿Sirve en su organización?"),
+                                                                 html.Span("Sí, en cualquier proceso donde alguien espera un recurso:")]),
+                     html.Div(className="pres-usos__fila", children=[
+                         html.Div(className="pres-uso-chip", children=[ico(a), html.Span([html.B(b), " → ", c])]) for a, b, c in usos]),
+                     html.Div(className="pres-usos__pie", children=["Todo a partir de sus datos reales: ", html.B("el diagnóstico del problema y la solución"), "."])]),
+                 auto="secuencia")
+
+
 def d1():
-    return diapo(1, "Problema", "Un paciente que necesita cama espera casi un día en urgencias",
+    return diapo(1, "Línea de tiempo", "Un paciente que necesita cama espera casi un día en urgencias",
                  "Y los que más esperan, cada año esperan más.",
                  html.Div(className="pres-dos", children=[
                      html.Div(className="pres-col", children=[
@@ -215,32 +254,30 @@ def d1():
 
 
 def d2():
-    return diapo(2, "Problema", "El cuello de botella es la espera de cama, y no es un problema de días puntuales",
+    return diapo(2, "Cuello de botella", "El cuello de botella es la espera de cama, y no es un problema de días puntuales",
                  "Las camas se liberan tarde y cada paciente ocupa la cama más días que antes.",
                  html.Div(className="pres-dos", children=[
                      tarjeta("Las camas se liberan y se asignan por la tarde", g("pres-g2b", 280),
                              html.P("Línea: a qué hora salen las altas (pico de 15 a 17 h). Barras: a qué hora se asigna la cama. Después del pico de altas, "
                                     "las camas se siguen asignando en una segunda ola por la noche: limpiar y reasignar cada cama toma tiempo.", className="pres-leyenda"),
                              html.Div(className="pres-fila-num", children=[
-                                 numero("63 %", "de las altas sale entre las 14 y las 19 h", icono="ico-clock"),
-                                 numero("61 %", "de las camas se asigna en dos olas: 15–17 h y 20–23 h", icono="ico-bed"),
-                                 numero("1,8 h", "tarda en reasignarse una cama liberada en la mañana", icono="ico-wait")])),
+                                 numero("63 %", "de las altas sale entre las 14 y las 19 h", icono="ico-clock")])),
                      tarjeta("La ocupación sube porque los pacientes se quedan más", g("pres-g2a", 280),
                              html.P("Días que pasa en cama, en promedio, cada paciente hospitalizado. Debajo de cada año, cuántos se quedan más de 14 días.", className="pres-leyenda"),
                              html.Div(className="pres-fila-num", children=[
-                                 numero("94 → 105", "camas ocupadas en promedio, de 2023 a 2025", icono="ico-occup"),
                                  numero("+16 %", "de estancia media: de 4,6 a 5,3 días", icono="ico-stay"),
                                  numero("~20", "ingresos a cama por día: no cambian", icono="ico-demand")]))]),
                  html.P("Ningún día tuvo una espera fuera de lo esperado: es un problema crónico del proceso, no de días malos.", className="pres-remate"))
 
 
 def d3():
-    quien = [("ico-profiles", "Mujeres: 22,3 h", "frente a 14,3 h de los hombres, +27 % con todo lo demás igual. Lo queremos revisar con el hospital."),
-             ("ico-group", "Adultos desde 30 años: 24–27 h", "los niños de 0 a 4 años esperan 7,8 h."),
+    # las cifras de edad son las del mapa de calor de la derecha (espera_cubo.csv); hora y sexo: docs/perfiles_pacientes.md y HALLAZGOS 4.4
+    quien = [("ico-dx", "Musculoesquelético, renal y cáncer: 29–39 h", "cardiovascular, neurológico y respiratorio: 9–13 h."),
+             ("ico-group", "Mayores de 60 que llegan por urgencias: 27 h", "un niño que llega por urgencias espera 9 h."),
              ("ico-clock", "Quien llega en la tarde: ~25 h", "quien llega de madrugada, 12–15 h."),
-             ("ico-demand", "Quien entra por urgencias: 20,8 h", "por «Treatment urgency», 9,8 h; por consulta, 11,3 h."),
-             ("ico-dx", "Musculoesquelético, renal y cáncer: 29–39 h", "cardiovascular, neurológico y respiratorio: 9–13 h.")]
-    return diapo(3, "Problema", "La espera depende de quién es el paciente",
+             ("ico-profiles", "Mujeres: 22,3 h", "frente a 14,3 h de los hombres, aun con la misma edad, forma y hora de llegada."),
+             ("ico-demand", "Quien entra por urgencias: 20,8 h", "por «Treatment urgency», 9,8 h; por consulta, 11,3 h.")]
+    return diapo(3, "Perfiles", "La espera depende de quién es el paciente",
                  "Mediana de horas desde que llega hasta que recibe cama. El día de la semana y los festivos casi no la cambian.",
                  html.Div(className="pres-dos", children=[
                      html.Div(className="pres-col", children=[html.Div(className="pres-lista-num", children=[item(b, c, a) for a, b, c in quien])]),
@@ -289,13 +326,13 @@ def d5(grabar=False):
             ("ico-occup", f"{coma(MENOS_FALTAN, 0)} % menos camas faltantes", f"de {coma(A['faltan'], 1)} a {coma(M['faltan'], 1)} en promedio"),
             ("ico-alert", f"{coma(100 * (1 - M['sat'] / A['sat']), 0)} % menos días con sobrecupo", f"de {coma(A['sat'], 0)} % a {coma(M['sat'], 0)} % de los días"))])
     if not grabar and (ASSETS / VIDEO).exists():          # pantalla dividida: a la izquierda los textos, a la derecha el video entero
-        return html.Section(className="pres-diapo pres-diapo--sim pres-sim-video", **{"data-n": "5", "data-etapa": "Resultados", "data-auto": "simulador"}, children=[
+        return html.Section(className="pres-diapo pres-diapo--sim pres-sim-video", **{"data-n": "5", "data-etapa": "Solución", "data-auto": "simulador"}, children=[
             html.Div(className="pres-sim-video__izq", children=[
-                html.Header([html.Div("Resultados", className="pres-eyebrow"), html.H2(titulo, className="pres-titulo"),
+                html.Header([html.Div(rotulo("Solución"), className="pres-eyebrow"), html.H2(titulo, className="pres-titulo"),
                              dcc.Markdown(bajada, className="pres-bajada")], className="pres-cab"),
                 html.Div(className="pres-caso", children=[html.Div("El caso", className="pres-caso__t"), *[item(b, c, a) for a, b, c in caso]])]),
             _caja_simulador(grabar), notifs])
-    return diapo(5, "Resultados", titulo,
+    return diapo(5, "Solución", titulo,
                  "Los cinco módulos juntos: el hospital corre día a día, salta la alerta y se aplica la mejora de nuestras recomendaciones.",
                  html.Div(className="pres-sim-fila", children=[
                      html.Div(className="pres-caso", children=[html.Div("El caso", className="pres-caso__t"),
@@ -316,18 +353,11 @@ def _caja_simulador(grabar):
             id="pres-previa-graf", config={"displayModeBar": False, "responsive": True}, style={"height": "720px"}))]))
 
 
-def d6():
-    return diapo(6, "Resultados", "Qué muestra la simulación: camas, estancias largas y quién espera más",
-                 "Los 3 meses de temporada alta simulados, con la mejora aplicada.",
-                 html.Div(id="pres-sim-resultados", className="pres-sim-res", children=html.P(
-                     "Los resultados aparecen cuando el simulador de la diapositiva anterior termina de calcular.", className="pres-aviso")))
-
-
 def d7():
     filas = [("ico-stay", "Revisión semanal de estancias largas", "15 % menos de duración en las estancias de más de 14 días", "Desocupa las camas: casi toda la ganancia viene de aquí"),
              ("ico-clock", "Altas antes del mediodía", "30 % de las altas de la tarde pasa a la mañana", "Menos pacientes esperando cama a la vez"),
              ("ico-recs", "Reunión diaria de camas y alerta a las 48 h", "Lo que permite actuar a tiempo sobre lo anterior", "En otros hospitales, la espera bajó de 16,6 a 9,5 h (Alotaibi 2021)")]
-    return diapo(7, "Resultados", "Qué gana el hospital en un año, con las mismas camas",
+    return diapo(7, "Solución", "Qué gana el hospital en un año, con las mismas camas",
                  "Un año completo de operación normal, sin y con todas nuestras recomendaciones aplicadas.",
                  html.Div(className="pres-ganancias", children=[
                      html.Div(className="pres-gran", children=[ico("ico-patient", "pres-ico--blanco"), html.B(f"~{_redondo(ANIO_PACIENTES, 10)}"),
@@ -351,17 +381,11 @@ def d7():
                         f"Pacientes más = días-cama liberados ÷ estancia media ({coma(ESTANCIA_MEDIA, 1)} días): es una aproximación."))
 
 
-def d8():
-    return diapo(8, "Resultados", "Prepararse antes: si viene una temporada alta, el simulador dice cuántas camas faltarán",
-                 "Camas que faltarían en promedio cada día durante 3 meses, sin y con nuestras recomendaciones.",
-                 tarjeta(None, g("pres-g8", 520), clase="pres-g8-sola"))
-
-
 def d9():
     def caja(icono, nombre, texto, id_):
         return html.Div(className="pres-valida", children=[
             html.Div(className="pres-valida__cab", children=[ico(icono), html.Div([html.B(nombre), html.Span(texto)])]), g(id_, 190)])
-    return diapo(9, "Confianza", "Los cinco módulos se probaron contra el futuro",
+    return diapo(9, "Solución", "Los cinco módulos se probaron contra el futuro",
                  "Lo que cada módulo estimó, frente a lo que de verdad pasó en meses que no conocía.",
                  html.Div(className="pres-valida-grid", children=[
                      caja("ico-forecast", "Pronosticador", "pacientes que llegarían cada día, pronosticados con una semana de anticipación: error de ~8 %", "pres-v1"),
@@ -372,7 +396,7 @@ def d9():
 
 
 def d10():
-    return diapo(10, "Aplicación", "Cómo lo usaría el hospital en su día a día",
+    return diapo(10, "Solución", "Cómo lo usaría el hospital en su día a día",
                  "Se conecta a la base del hospital: con datos nuevos se limpian y recalculan los cinco módulos (con 2027 se planea 2028).",
                  html.Div(className="pres-chat pres-chat--sola asis-scope", children=[
                      html.Div(className="pres-chat__cab", children=[ico("ico-chat"), html.B("Asistente de flujo HUN"),
@@ -412,7 +436,7 @@ def _preguntas():
 
 def layout(**parametros):          # Dash pasa aqui los parametros de la direccion (p. ej. ?diapo=5, que usa presentacion.js para ensayar)
     grabar = parametros.get("grabar") == "1"
-    diapos = [d0(), d1(), d2(), d3(), d4(), d5(grabar), d6(), d7(), d8(), d9(), d10(), d11()]
+    diapos = [d0(), d_proceso(), d1(), d2(), d3(), d4(), d5(grabar), d7(), d9(), d10(), d11()]
     return html.Div(id="pres-raiz", className="pres" + (" pres--grabando" if grabar else ""), **{"data-preguntas": json.dumps(_preguntas(), ensure_ascii=False)}, children=[
         html.Div(className="pres-escenario", id="pres-escenario", children=[
             html.Div(className="pres-lienzo", id="pres-lienzo", children=[
@@ -428,7 +452,7 @@ def layout(**parametros):          # Dash pasa aqui los parametros de la direcci
 
 
 # ---------------------------------------------------------------- graficas
-@callback(Output("pres-g1", "figure"), Output("pres-g2a", "figure"), Output("pres-g2b", "figure"), Output("pres-g3", "figure"), Output("pres-g8", "figure"),
+@callback(Output("pres-g1", "figure"), Output("pres-g2a", "figure"), Output("pres-g2b", "figure"), Output("pres-g3", "figure"),
           Input("theme-store", "data"))
 def figuras(tema):
     vacio = go.Figure()
@@ -445,7 +469,7 @@ def figuras(tema):
         f.update_layout(font_size=15)
     g3.update_layout(font_size=18)
     g3.update_traces(textfont_size=24)
-    return g1, g2a, g2b, g3, _escenarios(tema)
+    return g1, g2a, g2b, g3
 
 
 def _estancia_por_anio(est, tema):
@@ -458,17 +482,6 @@ def _estancia_por_anio(est, tema):
     estilo(fig, tema)
     fig.update_yaxes(range=[0, max(media) * 1.25], ticksuffix=" d")
     fig.update_layout(bargap=0.45, margin=dict(l=44, r=10, t=10, b=60))
-    return fig
-
-
-def _escenarios(tema):
-    cats = ["Operación normal", f"Temporada alta (+{LLEGADAS_CASO} % llegadas)"]
-    sin, con = [IMPACTO["hoy"]["faltan"], A["faltan"]], [IMPACTO["optima"]["faltan"], M["faltan"]]
-    fig = go.Figure([go.Bar(x=cats, y=sin, name="Sin recomendaciones", marker_color=NARANJA, text=[f"{coma(v, 1)} camas" for v in sin], textposition="outside", cliponaxis=False),
-                     go.Bar(x=cats, y=con, name="Con nuestras recomendaciones", marker_color=AZUL, text=[f"{coma(v, 1)} camas" for v in con], textposition="outside", cliponaxis=False)])
-    estilo(fig, tema, leyenda=True)
-    fig.update_yaxes(range=[0, max(sin) * 1.25], title_text="Camas que faltan en promedio")
-    fig.update_layout(font_size=19, barmode="group", bargap=0.3, bargroupgap=0.08, margin=dict(l=70, r=20, t=50, b=40))
     return fig
 
 
@@ -567,83 +580,6 @@ def validacion(tema):
     except Exception:
         pass
     return v1, v2, v3, v4, v5
-
-
-# ---------------------------------------------------------------- resultados del simulador (diapositiva 6): la misma corrida que se vio correr
-@callback(Output("pres-sim-resultados", "children"), Input("simint-datos", "data"), State("theme-store", "data"), prevent_initial_call=True)
-def resultados_simulacion(data, tema):
-    if data and os.environ.get("PRES_GRABAR") and data.get("sinmej_total_p50"):      # al grabar el video: se guarda la corrida con la mejora
-        DATOS_SIM.write_text(json.dumps({k: v for k, v in data.items() if k != "pacientes"}, ensure_ascii=False))
-    return _resultados(data, tema)
-
-
-@callback(Output("pres-sim-resultados", "children", allow_duplicate=True), Input("theme-store", "data"), prevent_initial_call="initial_duplicate")
-def resultados_grabados(tema):
-    """Con el video, la diapositiva 6 muestra la corrida grabada (la misma que se ve en el video)."""
-    if not DATOS_SIM.exists():
-        return dash.no_update
-    return _resultados(json.loads(DATOS_SIM.read_text()), tema)
-
-
-def _resultados(data, tema):
-    sim = _modulo("/simulador")
-    if not data or sim is None or "composicion" not in data or not data.get("dist"):
-        return dash.no_update
-    n = len(data["fechas"])
-    perfiles, dist = data["perfiles"], data["dist"]
-    ad, ni = float(np.mean(data["adultos_p50"])), float(np.mean(data["ninos_p50"]))
-    antes = data.get("sinmej_total_p50")
-    con = np.asarray(data["total_p50"], dtype=float)
-    lineas = []
-    if antes:
-        antes = np.asarray(antes, dtype=float)
-        lineas.append(("ico-bed", f"Camas: con la mejora se desocupan en promedio {coma(CAMAS_LIBRES, 1)} camas cada día. "
-                                  "El tablero muestra la ocupación promedio; en rojo, cuando las camas se sobresaturan."))
-    else:
-        lineas.append(("ico-bed", "Camas: el tablero muestra la ocupación promedio; en rojo, cuando las camas se sobresaturan."))
-    lineas += [("ico-stay", "Estancia: entre más edad, más días en cama. Las estancias largas son 3 veces más frecuentes desde los 75 años; "
-                            "por eso la revisión semanal empieza por ellos."),
-               ("ico-profiles", "Quién espera más: los adultos de 30 a 59 años y las mujeres; los niños pequeños son los que menos esperan.")]
-    return [
-        html.Div(className="pres-tres", children=[
-            html.Div(className="pres-modulo", children=[sim.modulo_tablero_camas(ad, ni)]),
-            html.Div(className="pres-modulo", children=[_estancia_media_por_edad(sim, dist, perfiles, n, tema)]),
-            html.Div(className="pres-modulo", children=[_ranking_espera(sim, dist, perfiles, n, tema)])]),
-        html.Div(className="pres-lineas", children=[html.Div([ico(a), html.Span(t)], className="pres-linea") for a, t in lineas])]
-
-
-def _estancia_media_por_edad(sim, dist, perfiles, n, tema):
-    """Dias en cama en promedio por grupo de edad, en la corrida que se vio (mismo calculo que el carrusel «Estancia en cama» del simulador)."""
-    suma = np.asarray(dist["estancia_suma"], dtype=float)[:n].sum(axis=0)
-    cuenta = np.asarray(dist["estancia_total"], dtype=float)[:n].sum(axis=0)
-    edad, _r, _s = sim._medias_por_dimension(suma, cuenta, perfiles)
-    cats = [e for e in sim.EDAD_ORDEN if e in edad]
-    vals = [edad[c] / 24 for c in cats]
-    fig = go.Figure(go.Bar(x=cats, y=vals, marker_color=[sim.EDAD_COLORES.get(c, sim.GRIS) for c in cats], text=[f"{coma(v, 1)} d" for v in vals],
-                           textposition="outside", cliponaxis=False, hovertemplate="%{x} años: %{y:.1f} días<extra></extra>"))
-    estilo(fig, tema).update_yaxes(range=[0, max(vals) * 1.25], ticksuffix=" d")
-    fig.update_layout(font_size=16, margin=dict(l=44, r=10, t=10, b=34))
-    return html.Div(className="simint-radio__modulo", children=[
-        html.Div("Días en cama en promedio, por edad", className="simint-radio__modulo-titulo"),
-        dcc.Graph(figure=fig, config={"displayModeBar": False, "responsive": True}, style={"height": "400px"})])
-
-
-def _ranking_espera(sim, dist, perfiles, n, tema):
-    """El modulo «Perfiles que más esperan» del simulador, mas grande (mismo calculo: espera media de cada perfil edad x forma de llegada)."""
-    suma = np.asarray(dist["espera_suma"], dtype=float)[:n].sum(axis=(0, 2))
-    cuenta = np.asarray(dist["espera_cuenta"], dtype=float)[:n].sum(axis=(0, 2))
-    filas = sorted([(gr, r, suma[i] / cuenta[i]) for i, (gr, r) in enumerate(perfiles) if cuenta[i] >= 5], key=lambda x: x[2], reverse=True)[:7][::-1]
-    fig = go.Figure(go.Bar(x=[v for *_, v in filas], y=[f"{gr} años · {sim.RUTA_ABREV.get(r, r)}" for gr, r, _ in filas], orientation="h",
-                           marker_color=[sim.EDAD_COLORES.get(gr, sim.GRIS) for gr, *_ in filas], text=[f"{v:.0f} h" for *_, v in filas],
-                           textposition="outside", cliponaxis=False, hovertemplate="%{y}: %{x:.1f} h<extra></extra>"))
-    estilo(fig, tema).update_xaxes(ticksuffix=" h", rangemode="tozero", showgrid=True)
-    fig.update_yaxes(showgrid=False)
-    fig.update_layout(font_size=16, margin=dict(l=10, r=40, t=10, b=30), bargap=0.3)
-    fig.update_yaxes(automargin=True)
-    return html.Div(className="simint-radio__modulo", children=[
-        html.Div("Perfiles que más esperan cama (horas en promedio)", className="simint-radio__modulo-titulo"),
-        html.Div("URG = urgencias · TU = Treatment urgency · AMB = consulta", className="pres-leyenda"),
-        dcc.Graph(figure=fig, config={"displayModeBar": False, "responsive": True}, style={"height": "380px"})])
 
 
 # ---------------------------------------------------------------- vista previa del simulador (diapositiva 5)

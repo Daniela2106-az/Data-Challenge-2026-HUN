@@ -70,7 +70,7 @@ html.pres-pantalla body { overflow: hidden; }
 .pres-diapo.is-activa .js-plotly-plot { animation: presCrece .8s var(--ease) .45s both; }
 /* el simulador y el flujo de modulos tienen su propia secuencia */
 .pres-diapo--sim.is-activa .pres-cuerpo > * { animation: presCrece .6s var(--ease) .2s both; }
-.pres-diapo.is-activa .pres-flujo, .pres-diapo.is-activa .pres-valor.pres-frag { animation: none; }
+.pres-diapo.is-activa .pres-flujo, .pres-diapo.is-activa .pres-valor.pres-frag, .pres-diapo.is-activa .pres-usos.pres-frag { animation: none; }
 
 .pres-cab { flex: 0 0 auto; }
 .pres-eyebrow { font-size: 15px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--brand-strong); }
@@ -428,7 +428,23 @@ html.pres-pantalla body { overflow: hidden; }
 .pres-diapo[data-n="9"] .pres-nota { padding: 10px 16px; font-size: 15.5px; }
 /* el texto no tiembla mientras aparecen las cajas: capas propias, sin reacomodar el texto del encabezado */
 .pres-flujo, .pres-cab { transform: translateZ(0); backface-visibility: hidden; }
-.pres-diapo[data-n="4"].is-activa .pres-cab > * { animation: none; }
+.pres-diapo:is([data-n="4"], [data-n="proceso"]).is-activa .pres-cab > * { animation: none; }
+/* «El proceso» (version para empresas): tres claves debajo de los cinco pasos */
+.pres-diapo[data-n="proceso"] .pres-valor__fila { grid-template-columns: repeat(3, 1fr); }
+.pres-diapo[data-n="proceso"] .pres-cuerpo { gap: 20px; }
+.pres-diapo[data-n="proceso"] .pres-valor { padding: 14px 20px; }
+.pres-diapo[data-n="proceso"] .pres-valor__c { padding: 12px 16px; gap: 4px; }
+.pres-diapo[data-n="proceso"] .pres-valor__c .pres-ico--grande { width: 48px; height: 48px; }
+.pres-usos { border-radius: var(--r-lg); padding: 18px 22px; background: linear-gradient(135deg, #0071bc, #0093d0); color: #fff; box-shadow: var(--sh-2);
+  display: flex; flex-direction: column; gap: 12px; }
+.pres-usos__t { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.pres-usos__t b { font-size: 22px; }
+.pres-usos__t span { font-size: 18px; opacity: .92; }
+.pres-usos__fila { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+.pres-uso-chip { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.16); border-radius: var(--r-md); padding: 10px 12px; font-size: 16.5px; line-height: 1.3; }
+.pres-uso-chip .pres-ico { width: 36px; height: 36px; flex: 0 0 auto; background: rgba(255,255,255,.22); --pres-ico-color: #fff; }
+.pres-uso-chip .nav__ico { background: #fff; }
+.pres-usos__pie { font-size: 16px; opacity: .95; }
 
 /* vista previa del simulador: el resultado completo, quieto, encima del simulador hasta que se pulsa */
 .pres-ajustar > .pres-sim-caja { position: absolute; left: 50%; top: 0; width: 1180px; transform-origin: top center; transform: translateX(-50%) scale(.85); }

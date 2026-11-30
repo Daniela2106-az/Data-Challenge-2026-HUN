@@ -3,7 +3,7 @@ src/grabar_video_presentacion.py  -  graba el video del Simulador integral de la
 
 En la final el simulador no corre en vivo (en Render se trababa al recalcular): se reproduce este video de una corrida real hecha en local.
 Pasos:
-  1. PRES_GRABAR=1 python3 dashboard/main.py          (guarda la corrida en dashboard/presentacion_simulacion.json para la diapositiva 6)
+  1. python3 dashboard/main.py
   2. python3 src/grabar_video_presentacion.py         (abre /presentacion?diapo=5&grabar=1 en Chrome sin ventana, pulsa «siguiente»,
                                                        graba hasta que termina y arma dashboard/assets/presentacion_simulador.mp4 y .jpg)
 Necesita Google Chrome, ffmpeg, websocket-client y Pillow. Quita los cuadros de ~1 s en que el eje de camas se redibuja de 0 a 140 al terminar.
