@@ -1,6 +1,6 @@
 # Publicar el dashboard en Render (plan gratuito) — notas de rendimiento (20-nov-2026)
 
-**Enlace público:** https://data-challenge-2026-hun-1a67.onrender.com/
+**Enlace público:** https://data-challenge-hun.onrender.com/
 
 El servicio despliega la rama `render`. Desde el 20-nov-2026 `render` y `main` son **la misma rama** (mismos commits; `render_build.sh`, que baja los datos desde un repositorio privado, ya vive en `main`). Para actualizarlo: empujar a `main` y luego `git push origin main:render` (Auto-Deploy en *On Commit*). Si alguna vez se separan, `git checkout render && git merge --ff-only main`.
 
